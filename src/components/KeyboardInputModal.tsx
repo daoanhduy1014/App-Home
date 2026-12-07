@@ -82,6 +82,16 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
     if (pressEnter) setTimeout(() => controller.sendEnter(), 150);
   };
 
+  /** Xoá toàn bộ chữ trong ô nhập trên máy chiếu (kể cả chữ có sẵn, không do app gõ). */
+  const clearAll = () => {
+    tap();
+    // Vùng thay thế lớn hơn độ dài thực → máy chiếu tự cắt về cuối ô.
+    controller.editRange('', 0, Math.max(500, sentRef.current.length));
+    sentRef.current = '';
+    setText('');
+    setHint(null);
+  };
+
   const paste = async () => {
     tap();
     const clip = await Clipboard.getStringAsync();
@@ -177,6 +187,11 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             </View>
           )}
 
+          <Pressable style={styles.clearBtn} onPress={clearAll}>
+            <Ionicons name="trash-outline" size={16} color={colors.textDim} />
+            <Text style={styles.clearText}>Xoá hết chữ trên máy chiếu</Text>
+          </Pressable>
+
           {hint && <Text style={styles.hint}>{hint}</Text>}
 
           <View style={styles.row}>
@@ -224,6 +239,8 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
+  clearBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 2 },
+  clearText: { color: colors.textDim, fontSize: 13 },
   navRow: { flexDirection: 'row', gap: 8 },
   navBtn: {
     flex: 1,
