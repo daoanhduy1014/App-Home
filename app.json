@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "ETOE Remote",
+    "slug": "etoe-remote",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.etoe.remote",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Ứng dụng cần truy cập mạng nội bộ để tìm và điều khiển máy chiếu ETOE trong cùng mạng Wi-Fi.",
+        "NSBonjourServices": [
+          "_androidtvremote2._tcp"
+        ],
+        "NSMicrophoneUsageDescription": "Ứng dụng cần quyền micro để bạn tìm kiếm bằng giọng nói trên máy chiếu.",
+        "NSSpeechRecognitionUsageDescription": "Ứng dụng dùng nhận diện giọng nói để chuyển lời nói của bạn thành nội dung tìm kiếm trên máy chiếu.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.etoe.remote",
+      "adaptiveIcon": {
+        "backgroundColor": "#0D0D0D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_WIFI_STATE",
+        "android.permission.CHANGE_WIFI_MULTICAST_STATE",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      [
+        "@react-native-voice/voice",
+        {
+          "microphonePermission": "Ứng dụng cần quyền micro để bạn tìm kiếm bằng giọng nói trên máy chiếu.",
+          "speechRecognitionPermission": "Ứng dụng dùng nhận diện giọng nói để chuyển lời nói của bạn thành nội dung tìm kiếm trên máy chiếu."
+        }
+      ]
+    ]
+  }
+}
