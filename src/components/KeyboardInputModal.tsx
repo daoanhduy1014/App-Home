@@ -83,16 +83,14 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   };
 
   /**
-   * Xác nhận: đưa vùng chọn của bàn phím ảo sang danh sách gợi ý (nhấn ▶ nhiều lần
-   * tới mép phải) rồi OK để chọn kết quả đầu tiên.
+   * Xác nhận = bấm phím "TÌM KIẾM" trên bàn phím ảo của YouTube TV.
+   * Bố cục: 4 hàng chữ, hàng cuối gồm [DẤU CÁCH][XÓA][TÌM KIẾM]. Vùng chọn mặc định
+   * nằm ở phím "V" (hàng 4, cột đầu): ▼ → DẤU CÁCH, ▶ → XÓA, ▶ → TÌM KIẾM, rồi OK.
    */
   const confirmSelection = () => {
     tap();
-    const steps = 12;
-    for (let i = 0; i < steps; i++) {
-      setTimeout(() => controller.sendKey(KeyCode.DPAD_RIGHT), i * 90);
-    }
-    setTimeout(() => controller.sendKey(KeyCode.DPAD_CENTER), steps * 90 + 250);
+    const seq = [KeyCode.DPAD_DOWN, KeyCode.DPAD_RIGHT, KeyCode.DPAD_RIGHT, KeyCode.DPAD_CENTER];
+    seq.forEach((code, i) => setTimeout(() => controller.sendKey(code), i * 150));
   };
 
   /** Xoá toàn bộ chữ trong ô nhập trên máy chiếu (kể cả chữ có sẵn, không do app gõ). */
