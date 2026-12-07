@@ -82,6 +82,19 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
     if (pressEnter) setTimeout(() => controller.sendEnter(), 150);
   };
 
+  /**
+   * Xác nhận: đưa vùng chọn của bàn phím ảo sang danh sách gợi ý (nhấn ▶ nhiều lần
+   * tới mép phải) rồi OK để chọn kết quả đầu tiên.
+   */
+  const confirmSelection = () => {
+    tap();
+    const steps = 12;
+    for (let i = 0; i < steps; i++) {
+      setTimeout(() => controller.sendKey(KeyCode.DPAD_RIGHT), i * 90);
+    }
+    setTimeout(() => controller.sendKey(KeyCode.DPAD_CENTER), steps * 90 + 250);
+  };
+
   /** Xoá toàn bộ chữ trong ô nhập trên máy chiếu (kể cả chữ có sẵn, không do app gõ). */
   const clearAll = () => {
     tap();
@@ -142,10 +155,10 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             value={text}
             onChangeText={sync}
             onSubmitEditing={() => {
-              // Live: Return không gửi gì (OK sẽ bấm vào phím đang chọn trên bàn phím ảo của TV).
-              if (mode !== 'live') send();
+              if (mode === 'live') confirmSelection();
+              else send();
             }}
-            returnKeyType={mode === 'live' ? 'default' : 'send'}
+            returnKeyType="go"
             enablesReturnKeyAutomatically={false}
             blurOnSubmit={false}
             multiline={mode === 'paste'}
