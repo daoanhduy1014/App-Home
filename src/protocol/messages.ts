@@ -141,7 +141,7 @@ export const remoteImeText = (
   fieldCounter: number,
   text: string
 ) => {
-  const cursor = Math.max(0, text.length - 1);
+  const cursor = text.length; // con trỏ ở cuối chữ (UTF-16, như Android)
   return frame(
     new Writer()
       .message(
