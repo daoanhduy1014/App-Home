@@ -25,6 +25,10 @@ interface Props {
 
 type Mode = 'live' | 'paste';
 
+/** Bỏ dấu tiếng Việt (máy chiếu / YouTube TV bỏ qua ký tự có dấu). */
+const stripVi = (t: string) =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+
 /**
  * Nhập chữ từ bàn phím iPhone sang ô tìm kiếm của máy chiếu.
  *  - Gõ trực tiếp: mỗi lần đổi nội dung → RemoteImeBatchEdit (đồng bộ toàn bộ ô nhập).
@@ -33,7 +37,8 @@ type Mode = 'live' | 'paste';
 export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   const [mode, setMode] = useState<Mode>('live');
   const [text, setText] = useState('');
-  const [pressEnter, setPressEnter] = useState(true);
+  const [pressEnter, setPressEnter] = useState(false);
+  const [stripMarks, setStripMarks] = useState(true);
   const [hint, setHint] = useState<string | null>(null);
   const [tvFieldOpen, setTvFieldOpen] = useState(!!controller.getIme());
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -56,20 +61,22 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
     // Máy chiếu thay vùng chữ [start,end) bằng `value`: chỉ gửi phần khác biệt so với
     // những gì ô nhập đang có (thêm / xoá / bộ gõ tiếng Việt sửa dấu đều xử lý được).
     const prev = sentRef.current;
-    if (t === prev) return;
+    const out = stripMarks ? stripVi(t) : t;
+    if (out === prev) return;
     let k = 0;
-    while (k < prev.length && k < t.length && prev[k] === t[k]) k++;
-    const ok = controller.editRange(t.slice(k), k, prev.length);
-    sentRef.current = t;
+    while (k < prev.length && k < out.length && prev[k] === out[k]) k++;
+    const ok = controller.editRange(out.slice(k), k, prev.length);
+    sentRef.current = out;
     setHint(ok ? null : 'Hãy mở ô tìm kiếm / ô nhập chữ trên máy chiếu trước');
   };
 
   const send = () => {
     if (!text) return;
     // Thay toàn bộ nội dung ô nhập bằng đoạn đã soạn
-    const ok = controller.editRange(text, 0, sentRef.current.length);
+    const out = stripMarks ? stripVi(text) : text;
+    const ok = controller.editRange(out, 0, sentRef.current.length);
     if (!ok) return setHint('Hãy mở ô tìm kiếm / ô nhập chữ trên máy chiếu trước');
-    sentRef.current = text;
+    sentRef.current = out;
     setHint(null);
     if (pressEnter) setTimeout(() => controller.sendEnter(), 150);
   };
@@ -138,6 +145,15 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
           />
 
           {hint && <Text style={styles.hint}>{hint}</Text>}
+
+          <View style={styles.row}>
+            <Text style={styles.statusText}>Bỏ dấu khi gửi (máy chiếu không nhận chữ có dấu)</Text>
+            <Switch
+              value={stripMarks}
+              onValueChange={setStripMarks}
+              trackColor={{ true: colors.green, false: colors.key }}
+            />
+          </View>
 
           {mode === 'paste' && (
             <>
