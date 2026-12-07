@@ -102,7 +102,7 @@ export class VoiceInputService {
         wavFile: '', // chỉ stream, không ghi file
         bufferSize: 3200, // ~100 ms
       });
-      AudioRecord.on('data', (b64: string) => this.onAudio(b64));
+      AudioRecord.on('data', (ev: unknown) => this.onAudio(ev));
       this.recorderReady = true;
     }
     this.ctl.voiceBegin(sessionId);
@@ -114,9 +114,29 @@ export class VoiceInputService {
     }
   }
 
-  private onAudio(b64: string) {
+  /** Sự kiện 'data' có thể là chuỗi base64 hoặc object bọc chuỗi (tuỳ kiến trúc RN). */
+  private decodeAudio(ev: unknown): Uint8Array | null {
+    let v: unknown = ev;
+    if (v && typeof v === 'object' && !(v instanceof ArrayBuffer) && !ArrayBuffer.isView(v)) {
+      const o = v as Record<string, unknown>;
+      v = o.data ?? o.body ?? o.value ?? o.payload ?? Object.values(o)[0];
+    }
+    if (typeof v === 'string') return Uint8Array.from(Buffer.from(v, 'base64'));
+    if (v instanceof ArrayBuffer) return new Uint8Array(v);
+    if (ArrayBuffer.isView(v)) return new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+    if (Array.isArray(v)) return Uint8Array.from(v as number[]);
+    return null;
+  }
+
+  private onAudio(ev: unknown) {
     if (this.mode !== 'streaming') return;
-    const pcm = Uint8Array.from(Buffer.from(b64, 'base64'));
+    let pcm: Uint8Array | null = null;
+    try {
+      pcm = this.decodeAudio(ev);
+    } catch {
+      pcm = null;
+    }
+    if (!pcm || pcm.length === 0) return;
     this.ctl.voicePayload(this.sessionId, pcm);
 
     // RMS cho hiệu ứng sóng âm

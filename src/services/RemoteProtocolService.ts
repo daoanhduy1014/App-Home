@@ -478,8 +478,9 @@ export class RemoteSession implements RemoteController {
   }
 
   sendText(fullText: string): boolean {
-    if (!this.ime) return false; // TV chưa mở ô nhập liệu
-    return this.write(remoteImeText(this.ime.imeCounter, this.ime.fieldCounter, fullText));
+    // Nếu TV chưa báo ô nhập liệu, vẫn gửi thử với bộ đếm mặc định (nhiều máy bỏ qua báo trước).
+    const ime = this.ime ?? { imeCounter: 1, fieldCounter: 1, value: '' };
+    return this.write(remoteImeText(ime.imeCounter, ime.fieldCounter, fullText));
   }
   sendEnter() {
     this.sendKey(KeyCode.ENTER);
