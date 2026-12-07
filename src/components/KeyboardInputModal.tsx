@@ -83,24 +83,22 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   };
 
   /**
-   * Xác nhận = bấm phím "TÌM KIẾM" trên bàn phím ảo của YouTube TV.
-   * Bố cục: 4 hàng chữ, hàng cuối gồm [DẤU CÁCH][XÓA][TÌM KIẾM]. Vùng chọn mặc định
-   * nằm ở phím "V" (hàng 4, cột đầu): ▼ → DẤU CÁCH, ▶ → XÓA, ▶ → TÌM KIẾM, rồi OK.
+   * Xác nhận = bấm phím "TÌM KIẾM" trên bàn phím ảo của YouTube TV, bất kể vùng chọn
+   * đang ở đâu. Bố cục: danh sách gợi ý bên trái, bàn phím bên phải (cột phải: ⌫, &123,
+   * ⊕, ".", rồi hàng cuối [DẤU CÁCH][XÓA][TÌM KIẾM]).
+   *   ▶ ×8  → dồn sang mép phải (không đi tiếp được)
+   *   ▲ ×6  → lên trên cùng của cột
+   *   ▼ ×5  → xuống tới phím TÌM KIẾM, rồi OK.
    */
   const confirmSelection = () => {
     tap();
-    const seq = [KeyCode.DPAD_DOWN, KeyCode.DPAD_RIGHT, KeyCode.DPAD_RIGHT, KeyCode.DPAD_CENTER];
-    seq.forEach((code, i) => setTimeout(() => controller.sendKey(code), i * 150));
-  };
-
-  /** Xoá toàn bộ chữ trong ô nhập trên máy chiếu (kể cả chữ có sẵn, không do app gõ). */
-  const clearAll = () => {
-    tap();
-    // Vùng thay thế lớn hơn độ dài thực → máy chiếu tự cắt về cuối ô.
-    controller.editRange('', 0, Math.max(500, sentRef.current.length));
-    sentRef.current = '';
-    setText('');
-    setHint(null);
+    const seq = [
+      ...Array(8).fill(KeyCode.DPAD_RIGHT),
+      ...Array(6).fill(KeyCode.DPAD_UP),
+      ...Array(5).fill(KeyCode.DPAD_DOWN),
+      KeyCode.DPAD_CENTER,
+    ];
+    seq.forEach((code, i) => setTimeout(() => controller.sendKey(code), i * 110));
   };
 
   const paste = async () => {
@@ -198,11 +196,6 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             </View>
           )}
 
-          <Pressable style={styles.clearBtn} onPress={clearAll}>
-            <Ionicons name="trash-outline" size={16} color={colors.textDim} />
-            <Text style={styles.clearText}>Xoá hết chữ trên máy chiếu</Text>
-          </Pressable>
-
           {hint && <Text style={styles.hint}>{hint}</Text>}
 
           <View style={styles.row}>
@@ -250,8 +243,6 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  clearBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 2 },
-  clearText: { color: colors.textDim, fontSize: 13 },
   navRow: { flexDirection: 'row', gap: 8 },
   navBtn: {
     flex: 1,
