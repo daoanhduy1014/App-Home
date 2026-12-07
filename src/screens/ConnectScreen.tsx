@@ -19,6 +19,7 @@ import { tap } from '../components/RemoteButton';
 import { SavedDevice, loadDevices, removeDevice, upsertDevice } from '../services/DeviceStore';
 import { DiscoveredDevice, DiscoveryService, REMOTE_PORT } from '../services/RemoteProtocolService';
 import { colors } from '../theme/theme';
+import { describeError } from '../utils/errors';
 
 interface Props {
   notice?: string | null;
@@ -69,7 +70,7 @@ export function ConnectScreen({ notice, onConnect, onDemo, onClose }: Props) {
     try {
       await onConnect(d);
     } catch (e) {
-      setError((e as Error).message);
+      setError(describeError(e));
       setFailed(d);
     } finally {
       setBusyId(null);

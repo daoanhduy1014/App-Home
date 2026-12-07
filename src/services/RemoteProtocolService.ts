@@ -10,6 +10,8 @@ import Zeroconf from 'react-native-zeroconf';
 import { Buffer } from 'buffer';
 import { Platform } from 'react-native';
 
+import { describeError } from '../utils/errors';
+
 import { Direction, KeyCode } from '../protocol/keycodes';
 import { FrameParser } from '../protocol/protobuf';
 import {
@@ -164,11 +166,11 @@ function openTls(host: string, port: number, id: ClientIdentity): Promise<TlsSoc
       clearTimeout(timer);
       resolve(socket);
     });
-    socket.on('error', (e: Error) => {
+    socket.on('error', (e: unknown) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      reject(e);
+      reject(new Error(`Kết nối TLS tới ${host}:${port} lỗi: ${describeError(e)}`));
     });
   });
 }
@@ -186,7 +188,21 @@ export class PairingSession {
 
   /** Bước 1 → máy chiếu hiện mã PIN 6 ký tự trên màn hình. */
   async begin(onGeneratingCert?: () => void): Promise<void> {
+    let stage = 'tạo chứng chỉ';
+    try {
+      await this.beginInner(onGeneratingCert, (s) => (stage = s));
+    } catch (e) {
+      this.close();
+      throw new Error(`[${stage}] ${describeError(e)}`);
+    }
+  }
+
+  private async beginInner(
+    onGeneratingCert: (() => void) | undefined,
+    setStage: (s: string) => void
+  ): Promise<void> {
     this.identity = await getClientIdentity(onGeneratingCert);
+    setStage('kết nối TLS cổng 6466');
     this.socket = await openTls(this.host, PAIRING_PORT, this.identity);
 
     this.socket.on('data', (data: any) => {
@@ -202,9 +218,10 @@ export class PairingSession {
       this.closedError = e ?? new Error('Máy chiếu đã đóng kết nối ghép nối');
       this.waiters.splice(0).forEach((w) => w({} as any));
     };
-    this.socket.on('error', (e: Error) => fail(e));
+    this.socket.on('error', (e: unknown) => fail(new Error(describeError(e))));
     this.socket.on('close', () => fail());
 
+    setStage('đọc chứng chỉ máy chiếu');
     const peer: any = await (this.socket as any).getPeerCertificate();
     if (!peer?.modulus || !peer?.exponent) {
       throw new Error('Không đọc được chứng chỉ của máy chiếu');
@@ -214,11 +231,13 @@ export class PairingSession {
       exponentHex: evenHex(peer.exponent),
     };
 
+    setStage('gửi yêu cầu ghép nối');
     this.write(pairingRequest(this.clientName));
     const ack = await this.next();
     this.assertOk(ack);
     if (!ack.hasRequestAck) throw new Error('Máy chiếu không chấp nhận yêu cầu ghép nối');
 
+    setStage('thương lượng cấu hình');
     this.write(pairingOption());
     const opt = await this.next();
     this.assertOk(opt);
@@ -371,10 +390,10 @@ export class RemoteSession implements RemoteController {
           }
         }
       });
-      socket.on('error', (e: Error) => {
+      socket.on('error', (e: unknown) => {
         clearTimeout(timer);
-        if (!ready) reject(e);
-        else this.onDropped(e.message);
+        if (!ready) reject(new Error(describeError(e)));
+        else this.onDropped(describeError(e));
       });
       socket.on('close', () => {
         clearTimeout(timer);
@@ -428,7 +447,7 @@ export class RemoteSession implements RemoteController {
     this.attempts++;
     clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => {
-      this.connect().catch((e: Error) => this.onDropped(e.message));
+      this.connect().catch((e: unknown) => this.onDropped(describeError(e)));
     }, delay);
   }
 

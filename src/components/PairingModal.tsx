@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { PairingSession } from '../services/RemoteProtocolService';
+import { describeError } from '../utils/errors';
 import { colors } from '../theme/theme';
 
 interface Props {
@@ -43,9 +44,9 @@ export function PairingModal({ visible, host, defaultName, onCancel, onPaired }:
     session.current = s;
     s.begin(() => !cancelled && setMsg('Đang tạo chứng chỉ bảo mật (chỉ lần đầu, khoảng vài giây)…'))
       .then(() => !cancelled && setStep('pin'))
-      .catch((e: Error) => {
+      .catch((e: unknown) => {
         if (cancelled) return;
-        setMsg(e.message);
+        setMsg(describeError(e));
         setStep('error');
       });
     return () => {
@@ -60,8 +61,9 @@ export function PairingModal({ visible, host, defaultName, onCancel, onPaired }:
       await session.current!.finish(pin);
       onPaired(name.trim() || defaultName);
     } catch (e) {
-      setMsg((e as Error).message);
-      setStep(/PIN/.test((e as Error).message) ? 'pin' : 'error');
+      const m = describeError(e);
+      setMsg(m);
+      setStep(/PIN/.test(m) ? 'pin' : 'error');
     }
   };
 

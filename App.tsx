@@ -14,6 +14,7 @@ import {
 } from './src/services/DeviceStore';
 import { DemoSession, RemoteController, RemoteSession } from './src/services/RemoteProtocolService';
 import { colors } from './src/theme/theme';
+import { describeError } from './src/utils/errors';
 
 type Screen = 'boot' | 'connect' | 'remote';
 
@@ -67,7 +68,7 @@ export default function App() {
           return;
         }
       } catch (e) {
-        setNotice(`Không tự kết nối được: ${(e as Error).message}`);
+        setNotice(`Không tự kết nối được: ${describeError(e)}`);
       }
       setScreen('connect');
     })();
@@ -114,7 +115,7 @@ export default function App() {
                 setScreen('connect');
               }}
               onUseDevice={(d) => {
-                if (d.paired) connectTo(d).catch((e: Error) => setNotice(e.message));
+                if (d.paired) connectTo(d).catch((e: unknown) => setNotice(describeError(e)));
               }}
             />
           </Modal>
