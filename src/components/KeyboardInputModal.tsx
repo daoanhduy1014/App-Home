@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { RemoteController } from '../services/RemoteProtocolService';
 import { colors } from '../theme/theme';
 import { tap } from './RemoteButton';
+import { KeyCode } from '../protocol/keycodes';
 
 interface Props {
   visible: boolean;
@@ -131,10 +132,11 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             value={text}
             onChangeText={sync}
             onSubmitEditing={() => {
-              if (mode === 'live') controller.sendEnter();
+              if (mode === 'live') controller.sendKey(KeyCode.DPAD_CENTER); // OK / chọn
               else send();
             }}
-            returnKeyType="search"
+            returnKeyType="send"
+            enablesReturnKeyAutomatically={false}
             blurOnSubmit={false}
             multiline={mode === 'paste'}
             autoCorrect={false}
@@ -143,6 +145,37 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             placeholderTextColor={colors.textDim}
             style={[styles.input, mode === 'paste' && { minHeight: 96, textAlignVertical: 'top' }]}
           />
+
+          {mode === 'live' && (
+            <View style={styles.navRow}>
+              {([
+                ['chevron-back', KeyCode.DPAD_LEFT],
+                ['chevron-up', KeyCode.DPAD_UP],
+                ['chevron-down', KeyCode.DPAD_DOWN],
+                ['chevron-forward', KeyCode.DPAD_RIGHT],
+              ] as const).map(([icon, code]) => (
+                <Pressable
+                  key={icon}
+                  style={styles.navBtn}
+                  onPress={() => {
+                    tap();
+                    controller.sendKey(code);
+                  }}
+                >
+                  <Ionicons name={icon} size={22} color="#fff" />
+                </Pressable>
+              ))}
+              <Pressable
+                style={[styles.navBtn, styles.navOk]}
+                onPress={() => {
+                  tap();
+                  controller.sendKey(KeyCode.DPAD_CENTER);
+                }}
+              >
+                <Text style={styles.navOkText}>OK</Text>
+              </Pressable>
+            </View>
+          )}
 
           {hint && <Text style={styles.hint}>{hint}</Text>}
 
@@ -191,6 +224,17 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
+  navRow: { flexDirection: 'row', gap: 8 },
+  navBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.key,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navOk: { backgroundColor: colors.green, flex: 1.4 },
+  navOkText: { color: '#fff', fontWeight: '800', fontSize: 16 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {
     backgroundColor: colors.sheet,
