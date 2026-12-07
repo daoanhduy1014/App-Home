@@ -1,7 +1,7 @@
 /**
  * RemoteProtocolService — Android TV Remote Protocol v2 trên TLS/TCP.
- *   • Cổng 6466: ghép nối (PIN 6 ký tự hex)
- *   • Cổng 6467: điều khiển
+ *   • Cổng 6467: ghép nối (PIN 6 ký tự hex)
+ *   • Cổng 6466: điều khiển (chỉ nhận chứng chỉ client đã ghép nối)
  *   • mDNS: `_androidtvremote2._tcp`
  * Không dùng ADB.
  */
@@ -42,8 +42,10 @@ import {
   sha256,
 } from './CertificateService';
 
-export const PAIRING_PORT = 6466;
-export const REMOTE_PORT = 6467;
+// Đã đối chiếu với thư viện tham chiếu androidtvremote2 (api_port=6466, pair_port=6467)
+// và kiểm chứng trên máy chiếu ETOE thật: 6467 nhận client mới, 6466 chỉ nhận client đã ghép nối.
+export const PAIRING_PORT = 6467;
+export const REMOTE_PORT = 6466;
 const SERVICE_TYPE = 'androidtvremote2';
 
 // ───────────────────────────── Kiểu dùng chung ─────────────────────────────
@@ -135,7 +137,7 @@ export class DiscoveryService {
   }
 }
 
-// ───────────────────────────── Ghép nối (6466) ─────────────────────────────
+// ───────────────────────────── Ghép nối (6467) ─────────────────────────────
 
 type TlsSocket = ReturnType<typeof TcpSocket.connectTLS>;
 
@@ -202,7 +204,7 @@ export class PairingSession {
     setStage: (s: string) => void
   ): Promise<void> {
     this.identity = await getClientIdentity(onGeneratingCert);
-    setStage('kết nối TLS cổng 6466');
+    setStage(`kết nối TLS cổng ${PAIRING_PORT}`);
     this.socket = await openTls(this.host, PAIRING_PORT, this.identity);
 
     this.socket.on('data', (data: any) => {
@@ -306,7 +308,7 @@ export class PairingSession {
   }
 }
 
-// ───────────────────────────── Điều khiển (6467) ─────────────────────────────
+// ───────────────────────────── Điều khiển (6466) ─────────────────────────────
 
 type Listener<T> = (v: T) => void;
 

@@ -3,7 +3,7 @@
 Ứng dụng React Native (Expo **prebuild / bare workflow**) điều khiển máy chiếu thông minh **ETOE** chạy
 **Android TV / Google TV** (E3 Pro, Whale Pro, Seal Pro, Dolphin, Starfish, D2 Pro…) qua Wi-Fi nội bộ.
 
-- Giao thức: **Android TV Remote Protocol v2** (TLS/TCP, cổng **6466** ghép nối, **6467** điều khiển). *Không dùng ADB.*
+- Giao thức: **Android TV Remote Protocol v2** (TLS/TCP, cổng **6467** ghép nối, **6466** điều khiển). *Không dùng ADB.*
 - Tìm máy: mDNS / Zeroconf `_androidtvremote2._tcp`, có nhập IP thủ công.
 - Nhiều máy chiếu, tự sinh chứng chỉ TLS client (lưu trong Keychain/SecureStore) → mở app là tự kết nối lại, không nhập lại PIN.
 - Giao diện Dark Mode, rung Haptic mỗi lần bấm, **Demo Mode** không cần máy chiếu thật.
@@ -63,7 +63,7 @@ src/protocol/protobuf.ts        mã hoá/giải mã protobuf tối giản + tác
 src/protocol/messages.ts        message pairing / remote (Android TV Remote v2)
 src/protocol/keycodes.ts        mã phím Android
 src/protocol/keymap.ts          ánh xạ nút giao diện → mã phím (sửa tại đây nếu một nút không ăn)
-src/services/RemoteProtocolService.ts   mDNS, ghép nối (6466), điều khiển (6467), Demo
+src/services/RemoteProtocolService.ts   mDNS, ghép nối (6467), điều khiển (6466), Demo
 src/services/CertificateService.ts      sinh/lưu chứng chỉ TLS client, tính mã băm ghép nối
 src/services/DeviceStore.ts             danh sách máy chiếu đã lưu
 src/services/VoiceInputService.ts       micro, luồng PCM, dự phòng Speech-to-Text

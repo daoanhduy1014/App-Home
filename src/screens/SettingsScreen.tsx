@@ -99,7 +99,7 @@ export function SettingsScreen({ currentId, isDemo, onClose, onManageDevices, on
           <Text style={styles.cardText}>Đặt lại chứng chỉ bảo mật</Text>
         </Pressable>
         <Text style={styles.dim}>
-          Ứng dụng giao tiếp bằng Android TV Remote Protocol v2 (TLS, cổng 6466/6467) — không dùng ADB.
+          Ứng dụng giao tiếp bằng Android TV Remote Protocol v2 (TLS, cổng 6467 ghép nối / 6466 điều khiển) — không dùng ADB.
         </Text>
       </ScrollView>
     </SafeAreaView>

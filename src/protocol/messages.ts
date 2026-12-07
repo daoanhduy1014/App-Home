@@ -14,7 +14,7 @@ import {
 } from './protobuf';
 import { Direction } from './keycodes';
 
-// ───────────────────────── Pairing (cổng 6466) ─────────────────────────
+// ───────────────────────── Pairing (cổng 6467) ─────────────────────────
 
 export const PAIRING_STATUS_OK = 200;
 
@@ -79,7 +79,7 @@ export function decodePairing(payload: Uint8Array): PairingMessage {
   };
 }
 
-// ───────────────────────── Remote (cổng 6467) ─────────────────────────
+// ───────────────────────── Remote (cổng 6466) ─────────────────────────
 
 export interface ImeState {
   /** app_info.counter */
