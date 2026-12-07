@@ -135,24 +135,33 @@ export const remoteKey = (keyCode: number, direction: Direction = Direction.SHOR
       .finish()
   );
 
-/** Gửi toàn bộ nội dung ô nhập (đồng bộ thời gian thực) qua RemoteImeBatchEdit. */
-export const remoteImeText = (
+/** RemoteImeBatchEdit tuỳ biến đầy đủ (dùng để thử nghiệm). */
+export const remoteImeEdit = (
   imeCounter: number,
   fieldCounter: number,
   text: string,
-  /** true: chèn tại con trỏ · false: thay toàn bộ nội dung ô nhập */
-  insert = true
+  start: number,
+  end: number,
+  insert: boolean
 ) => {
-  const cursor = text.length; // con trỏ ở cuối chữ (UTF-16, như Android)
   const edit = new Writer();
   if (insert) edit.int(1, 1);
-  edit.message(2, new Writer().int(1, cursor).int(2, cursor).string(3, text));
+  edit.message(2, new Writer().int(1, start).int(2, end).string(3, text));
   return frame(
     new Writer()
       .message(21, new Writer().int(1, imeCounter).int(2, fieldCounter).message(3, edit))
       .finish()
   );
 };
+
+/** Chèn / thay nội dung ô nhập, con trỏ ở cuối chữ. */
+export const remoteImeText = (
+  imeCounter: number,
+  fieldCounter: number,
+  text: string,
+  /** true: chèn tại con trỏ · false: thay toàn bộ nội dung ô nhập */
+  insert = true
+) => remoteImeEdit(imeCounter, fieldCounter, text, text.length, text.length, insert);
 
 export const remoteVoiceBegin = (sessionId: number) =>
   frame(

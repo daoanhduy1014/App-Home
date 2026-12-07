@@ -26,6 +26,7 @@ import {
   pairingSecret,
   remoteConfigure,
   remoteImeText,
+  remoteImeEdit,
   remoteKey,
   remotePingResponse,
   remoteSetActive,
@@ -81,6 +82,9 @@ export interface RemoteController {
   /** Thay toàn bộ nội dung ô nhập (dùng khi xoá / sửa chữ) */
   replaceText(fullText: string): boolean;
   sendEnter(): void;
+  /** Chỉ để thử nghiệm: gửi một RemoteImeBatchEdit tuỳ biến */
+  debugEdit?(text: string, start: number, end: number, insert: boolean): void;
+  onDebug?(cb: (lines: string[]) => void): () => void;
   sendBackspace(): void;
   voiceBegin(sessionId: number): void;
   voicePayload(sessionId: number, pcm: Uint8Array): void;
@@ -411,7 +415,31 @@ export class RemoteSession implements RemoteController {
     this.setState('connected');
   }
 
+  private dbg: string[] = [];
+  private dbgCbs = new Set<(l: string[]) => void>();
+  private log(line: string) {
+    this.dbg = [...this.dbg.slice(-11), line];
+    this.dbgCbs.forEach((cb) => cb(this.dbg));
+  }
+  onDebug(cb: (l: string[]) => void) {
+    this.dbgCbs.add(cb);
+    cb(this.dbg);
+    return () => void this.dbgCbs.delete(cb);
+  }
+  debugEdit(text: string, start: number, end: number, insert: boolean) {
+    const ime = this.ime ?? { imeCounter: 1, fieldCounter: 1, value: '' };
+    this.log(`→ "${text}" ${start}..${end} ins=${insert ? 1 : 0} c=${ime.imeCounter}/${ime.fieldCounter}${this.ime ? '' : ' (mặc định)'}`);
+    this.write(remoteImeEdit(ime.imeCounter, ime.fieldCounter, text, start, end, insert));
+  }
+
   private handle(msg: RemoteIncoming) {
+    if (msg.kind === 'ime' || msg.kind === 'imeShow') {
+      this.log(`← ${msg.kind} c=${msg.state.imeCounter}/${msg.state.fieldCounter} "${msg.state.value}"`);
+    } else if (msg.kind === 'imeBatch') {
+      this.log(`← imeBatch c=${msg.imeCounter}/${msg.fieldCounter}`);
+    } else if (msg.kind === 'unknown') {
+      this.log(`← msg#${msg.field}`);
+    }
     switch (msg.kind) {
       case 'configure':
         this.write(
