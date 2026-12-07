@@ -37,11 +37,14 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   const [hint, setHint] = useState<string | null>(null);
   const [tvFieldOpen, setTvFieldOpen] = useState(!!controller.getIme());
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
+  /** Nội dung mà máy chiếu đang có (theo những gì ta đã gửi) — để chỉ gửi phần thay đổi. */
+  const sentRef = useRef('');
 
   useEffect(() => {
     if (!visible) return;
     const ime = controller.getIme();
     setText(ime?.value ?? '');
+    sentRef.current = ime?.value ?? '';
     setTvFieldOpen(!!ime);
     setHint(null);
     return controller.onIme((s) => setTvFieldOpen(!!s));
@@ -50,7 +53,23 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   const sync = (t: string) => {
     setText(t);
     if (mode !== 'live') return;
-    const ok = controller.sendText(t);
+    // Máy chiếu CHÈN văn bản tại con trỏ, nên chỉ gửi phần thay đổi:
+    // thêm chữ → gửi chữ mới; xoá → gửi Backspace; sửa giữa chừng → xoá hết rồi gõ lại.
+    const prev = sentRef.current;
+    let ok = true;
+    if (t === prev) return;
+    if (t.startsWith(prev)) {
+      ok = controller.sendText(t.slice(prev.length));
+    } else if (prev.startsWith(t)) {
+      for (let i = 0; i < prev.length - t.length; i++) controller.sendBackspace();
+    } else {
+      // Tìm phần đầu chung để chỉ xoá/gõ lại phần khác biệt
+      let k = 0;
+      while (k < prev.length && k < t.length && prev[k] === t[k]) k++;
+      for (let i = 0; i < prev.length - k; i++) controller.sendBackspace();
+      if (t.length > k) ok = controller.sendText(t.slice(k));
+    }
+    sentRef.current = t;
     setHint(ok ? null : 'Hãy mở ô tìm kiếm / ô nhập chữ trên máy chiếu trước');
   };
 
