@@ -82,25 +82,6 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
     if (pressEnter) setTimeout(() => controller.sendEnter(), 150);
   };
 
-  /**
-   * Xác nhận = bấm phím "TÌM KIẾM" trên bàn phím ảo của YouTube TV, bất kể vùng chọn
-   * đang ở đâu. Bố cục: danh sách gợi ý bên trái, bàn phím bên phải (cột phải: ⌫, &123,
-   * ⊕, ".", rồi hàng cuối [DẤU CÁCH][XÓA][TÌM KIẾM]).
-   *   ▶ ×8  → dồn sang mép phải (không đi tiếp được)
-   *   ▲ ×6  → lên trên cùng của cột
-   *   ▼ ×5  → xuống tới phím TÌM KIẾM, rồi OK.
-   */
-  const confirmSelection = () => {
-    tap();
-    const seq = [
-      ...Array(8).fill(KeyCode.DPAD_RIGHT),
-      ...Array(6).fill(KeyCode.DPAD_UP),
-      ...Array(5).fill(KeyCode.DPAD_DOWN),
-      KeyCode.DPAD_CENTER,
-    ];
-    seq.forEach((code, i) => setTimeout(() => controller.sendKey(code), i * 110));
-  };
-
   const paste = async () => {
     tap();
     const clip = await Clipboard.getStringAsync();
@@ -151,10 +132,11 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             value={text}
             onChangeText={sync}
             onSubmitEditing={() => {
-              if (mode === 'live') confirmSelection();
+              // Live: Return chỉ thu gọn bàn phím iPhone. Dán & Gửi: gửi đoạn đã soạn.
+              if (mode === 'live') input.current?.blur();
               else send();
             }}
-            returnKeyType="go"
+            returnKeyType={mode === 'live' ? 'done' : 'send'}
             enablesReturnKeyAutomatically={false}
             blurOnSubmit={false}
             multiline={mode === 'paste'}
