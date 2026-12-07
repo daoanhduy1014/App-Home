@@ -139,26 +139,17 @@ export const remoteKey = (keyCode: number, direction: Direction = Direction.SHOR
 export const remoteImeText = (
   imeCounter: number,
   fieldCounter: number,
-  text: string
+  text: string,
+  /** true: chèn tại con trỏ · false: thay toàn bộ nội dung ô nhập */
+  insert = true
 ) => {
   const cursor = text.length; // con trỏ ở cuối chữ (UTF-16, như Android)
+  const edit = new Writer();
+  if (insert) edit.int(1, 1);
+  edit.message(2, new Writer().int(1, cursor).int(2, cursor).string(3, text));
   return frame(
     new Writer()
-      .message(
-        21,
-        new Writer()
-          .int(1, imeCounter)
-          .int(2, fieldCounter)
-          .message(
-            3,
-            new Writer()
-              .int(1, 1)
-              .message(
-                2,
-                new Writer().int(1, cursor).int(2, cursor).string(3, text)
-              )
-          )
-      )
+      .message(21, new Writer().int(1, imeCounter).int(2, fieldCounter).message(3, edit))
       .finish()
   );
 };

@@ -76,7 +76,10 @@ export interface RemoteController {
   disconnect(): void;
   sendKey(code: number, direction?: Direction): void;
   /** Gửi toàn bộ nội dung ô nhập hiện tại (đồng bộ thời gian thực). */
+  /** Chèn chữ tại con trỏ của ô nhập trên máy chiếu */
   sendText(fullText: string): boolean;
+  /** Thay toàn bộ nội dung ô nhập (dùng khi xoá / sửa chữ) */
+  replaceText(fullText: string): boolean;
   sendEnter(): void;
   sendBackspace(): void;
   voiceBegin(sessionId: number): void;
@@ -482,6 +485,10 @@ export class RemoteSession implements RemoteController {
     const ime = this.ime ?? { imeCounter: 1, fieldCounter: 1, value: '' };
     return this.write(remoteImeText(ime.imeCounter, ime.fieldCounter, fullText));
   }
+  replaceText(fullText: string): boolean {
+    const ime = this.ime ?? { imeCounter: 1, fieldCounter: 1, value: '' };
+    return this.write(remoteImeText(ime.imeCounter, ime.fieldCounter, fullText, false));
+  }
   sendEnter() {
     this.sendKey(KeyCode.ENTER);
   }
@@ -554,6 +561,10 @@ export class DemoSession implements RemoteController {
   }
   sendText(fullText: string) {
     this.log(`Gõ vào máy chiếu: "${fullText}"`);
+    return true;
+  }
+  replaceText(fullText: string) {
+    this.log(`Thay nội dung: "${fullText}"`);
     return true;
   }
   sendEnter() {

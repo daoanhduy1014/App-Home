@@ -53,22 +53,14 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   const sync = (t: string) => {
     setText(t);
     if (mode !== 'live') return;
-    // Máy chiếu CHÈN văn bản tại con trỏ, nên chỉ gửi phần thay đổi:
-    // thêm chữ → gửi chữ mới; xoá → gửi Backspace; sửa giữa chừng → xoá hết rồi gõ lại.
+    // Máy chiếu CHÈN văn bản tại con trỏ → chữ mới thêm vào cuối thì gửi phần thêm;
+    // mọi thay đổi khác (xoá, bộ gõ tiếng Việt sửa dấu…) thì thay cả nội dung ô.
+    // Không dùng phím Backspace vì Google TV hiểu nó là "Quay lại".
     const prev = sentRef.current;
     let ok = true;
     if (t === prev) return;
-    if (t.startsWith(prev)) {
-      ok = controller.sendText(t.slice(prev.length));
-    } else if (prev.startsWith(t)) {
-      for (let i = 0; i < prev.length - t.length; i++) controller.sendBackspace();
-    } else {
-      // Tìm phần đầu chung để chỉ xoá/gõ lại phần khác biệt
-      let k = 0;
-      while (k < prev.length && k < t.length && prev[k] === t[k]) k++;
-      for (let i = 0; i < prev.length - k; i++) controller.sendBackspace();
-      if (t.length > k) ok = controller.sendText(t.slice(k));
-    }
+    if (t.startsWith(prev)) ok = controller.sendText(t.slice(prev.length));
+    else ok = controller.replaceText(t);
     sentRef.current = t;
     setHint(ok ? null : 'Hãy mở ô tìm kiếm / ô nhập chữ trên máy chiếu trước');
   };
@@ -130,11 +122,6 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             autoFocus
             value={text}
             onChangeText={sync}
-            onKeyPress={(e) => {
-              if (mode === 'live' && e.nativeEvent.key === 'Backspace' && text.length === 0) {
-                controller.sendBackspace();
-              }
-            }}
             onSubmitEditing={() => {
               if (mode === 'live') controller.sendEnter();
               else send();
