@@ -142,10 +142,10 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             value={text}
             onChangeText={sync}
             onSubmitEditing={() => {
-              if (mode === 'live') controller.sendKey(KeyCode.DPAD_CENTER); // OK / chọn
-              else send();
+              // Live: Return không gửi gì (OK sẽ bấm vào phím đang chọn trên bàn phím ảo của TV).
+              if (mode !== 'live') send();
             }}
-            returnKeyType="send"
+            returnKeyType={mode === 'live' ? 'default' : 'send'}
             enablesReturnKeyAutomatically={false}
             blurOnSubmit={false}
             multiline={mode === 'paste'}
