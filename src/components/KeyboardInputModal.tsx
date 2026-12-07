@@ -39,8 +39,6 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   /** Nội dung mà máy chiếu đang có (theo những gì ta đã gửi) — để chỉ gửi phần thay đổi. */
   const sentRef = useRef('');
-  const [dbgLines, setDbgLines] = useState<string[]>([]);
-  useEffect(() => (visible && controller.onDebug ? controller.onDebug(setDbgLines) : undefined), [visible, controller]);
 
   useEffect(() => {
     if (!visible) return;
@@ -55,22 +53,23 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
   const sync = (t: string) => {
     setText(t);
     if (mode !== 'live') return;
-    // Máy chiếu CHÈN văn bản tại con trỏ → chữ mới thêm vào cuối thì gửi phần thêm;
-    // mọi thay đổi khác (xoá, bộ gõ tiếng Việt sửa dấu…) thì thay cả nội dung ô.
-    // Không dùng phím Backspace vì Google TV hiểu nó là "Quay lại".
+    // Máy chiếu thay vùng chữ [start,end) bằng `value`: chỉ gửi phần khác biệt so với
+    // những gì ô nhập đang có (thêm / xoá / bộ gõ tiếng Việt sửa dấu đều xử lý được).
     const prev = sentRef.current;
-    let ok = true;
     if (t === prev) return;
-    if (t.startsWith(prev)) ok = controller.sendText(t.slice(prev.length));
-    else ok = controller.replaceText(t);
+    let k = 0;
+    while (k < prev.length && k < t.length && prev[k] === t[k]) k++;
+    const ok = controller.editRange(t.slice(k), k, prev.length);
     sentRef.current = t;
     setHint(ok ? null : 'Hãy mở ô tìm kiếm / ô nhập chữ trên máy chiếu trước');
   };
 
   const send = () => {
     if (!text) return;
-    const ok = controller.sendText(text);
+    // Thay toàn bộ nội dung ô nhập bằng đoạn đã soạn
+    const ok = controller.editRange(text, 0, sentRef.current.length);
     if (!ok) return setHint('Hãy mở ô tìm kiếm / ô nhập chữ trên máy chiếu trước');
+    sentRef.current = text;
     setHint(null);
     if (pressEnter) setTimeout(() => controller.sendEnter(), 150);
   };
@@ -169,32 +168,6 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
             </>
           )}
 
-          {/* THỬ NGHIỆM TẠM — sẽ gỡ sau khi tìm ra cách xoá/sửa chữ */}
-          {controller.debugEdit && (
-            <View style={styles.dbg}>
-              <View style={styles.dbgRow}>
-                {[
-                  ['1 chèn abc', 'abc', 3, 3, true],
-                  ['2 xoá cuối', '', 2, 3, true],
-                  ['3 thay XY', 'XY', 0, 3, true],
-                  ['4 ins=0 Q', 'Q', 1, 1, false],
-                  ['5 rỗng 0..0', '', 0, 0, true],
-                  ['6 rỗng ins=0', '', 0, 0, false],
-                ].map(([label, t, a, b, ins]) => (
-                  <Pressable
-                    key={label as string}
-                    style={styles.dbgBtn}
-                    onPress={() => controller.debugEdit!(t as string, a as number, b as number, ins as boolean)}
-                  >
-                    <Text style={styles.dbgBtnText}>{label as string}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              {dbgLines.map((l, i) => (
-                <Text key={i} style={styles.dbgText}>{l}</Text>
-              ))}
-            </View>
-          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -202,11 +175,6 @@ export function KeyboardInputModal({ visible, controller, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  dbg: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#555', paddingTop: 8, gap: 2 },
-  dbgRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
-  dbgBtn: { backgroundColor: '#333', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
-  dbgBtnText: { color: '#fff', fontSize: 12 },
-  dbgText: { color: '#9aa', fontSize: 11 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: {
     backgroundColor: colors.sheet,

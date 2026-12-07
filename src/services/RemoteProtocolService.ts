@@ -82,6 +82,8 @@ export interface RemoteController {
   /** Thay toàn bộ nội dung ô nhập (dùng khi xoá / sửa chữ) */
   replaceText(fullText: string): boolean;
   sendEnter(): void;
+  /** Thay vùng chữ [start,end) của ô nhập trên máy chiếu bằng `text` (chèn: start=end; xoá: text='') */
+  editRange(text: string, start: number, end: number): boolean;
   /** Chỉ để thử nghiệm: gửi một RemoteImeBatchEdit tuỳ biến */
   debugEdit?(text: string, start: number, end: number, insert: boolean): void;
   onDebug?(cb: (lines: string[]) => void): () => void;
@@ -426,6 +428,11 @@ export class RemoteSession implements RemoteController {
     cb(this.dbg);
     return () => void this.dbgCbs.delete(cb);
   }
+  editRange(text: string, start: number, end: number): boolean {
+    const ime = this.ime ?? { imeCounter: 1, fieldCounter: 1, value: '' };
+    this.log(`→ "${text}" ${start}..${end}`);
+    return this.write(remoteImeEdit(ime.imeCounter, ime.fieldCounter, text, start, end, true));
+  }
   debugEdit(text: string, start: number, end: number, insert: boolean) {
     const ime = this.ime ?? { imeCounter: 1, fieldCounter: 1, value: '' };
     this.log(`→ "${text}" ${start}..${end} ins=${insert ? 1 : 0} c=${ime.imeCounter}/${ime.fieldCounter}${this.ime ? '' : ' (mặc định)'}`);
@@ -593,6 +600,10 @@ export class DemoSession implements RemoteController {
   }
   replaceText(fullText: string) {
     this.log(`Thay nội dung: "${fullText}"`);
+    return true;
+  }
+  editRange(text: string, start: number, end: number) {
+    this.log(`Sửa chữ [${start},${end}) → "${text}"`);
     return true;
   }
   sendEnter() {
