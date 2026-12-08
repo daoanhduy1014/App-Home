@@ -104,6 +104,7 @@ export default function App() {
             <SettingsScreen
               currentId={device?.id}
               isDemo={controller.isDemo}
+              controller={controller}
               onClose={() => setShowSettings(false)}
               onManageDevices={() => {
                 setShowSettings(false);

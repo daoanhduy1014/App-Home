@@ -1,24 +1,35 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { tap } from '../components/RemoteButton';
 import { resetClientIdentity } from '../services/CertificateService';
 import { SavedDevice, loadDevices, removeDevice, upsertDevice } from '../services/DeviceStore';
+import type { RemoteController } from '../services/RemoteProtocolService';
 import { colors } from '../theme/theme';
 
 interface Props {
   currentId?: string;
   isDemo: boolean;
+  controller?: RemoteController;
   onClose(): void;
   onManageDevices(): void;
   onExitDemo(): void;
   onUseDevice(d: SavedDevice): void;
 }
 
-export function SettingsScreen({ currentId, isDemo, onClose, onManageDevices, onExitDemo, onUseDevice }: Props) {
+export function SettingsScreen({ currentId, isDemo, controller, onClose, onManageDevices, onExitDemo, onUseDevice }: Props) {
   const [devices, setDevices] = useState<SavedDevice[]>([]);
+  const [code, setCode] = useState('');
+  const [lastSent, setLastSent] = useState<string | null>(null);
+
+  const sendCode = (n: number) => {
+    if (!controller || !Number.isInteger(n) || n < 0 || n > 100000) return;
+    tap();
+    controller.sendKey(n);
+    setLastSent(`Đã gửi mã phím ${n}`);
+  };
   useEffect(() => {
     loadDevices().then(setDevices);
   }, []);
@@ -93,6 +104,46 @@ export function SettingsScreen({ currentId, isDemo, onClose, onManageDevices, on
           <Text style={styles.cardText}>Thêm / quản lý máy chiếu</Text>
         </Pressable>
 
+        <Text style={[styles.section, { marginTop: 14 }]}>Thử mã phím (dò nút bánh răng máy chiếu)</Text>
+        <Text style={styles.dim}>
+          Gửi một mã phím Android bất kỳ tới máy chiếu để dò nút mở menu riêng của máy (lấy nét, cân khung…).
+          Nếu menu hiện ra thì mã đó đúng.
+        </Text>
+        <View style={styles.row}>
+          {([
+            ['MENU', 82],
+            ['SETTINGS', 176],
+            ['INFO', 165],
+            ['TV_CONTENTS', 256],
+            ['TV_MEDIA_CTX', 257],
+            ['PROG_RED', 183],
+            ['PROG_GREEN', 184],
+            ['PROG_YELLOW', 185],
+            ['PROG_BLUE', 186],
+          ] as const).map(([label, n]) => (
+            <Pressable key={label} style={styles.chip} onPress={() => sendCode(n)}>
+              <Text style={styles.chipText}>{label} · {n}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={styles.row}>
+          <TextInput
+            value={code}
+            onChangeText={(t) => setCode(t.replace(/[^0-9]/g, ''))}
+            keyboardType="number-pad"
+            placeholder="Nhập mã số, ví dụ 176"
+            placeholderTextColor={colors.textDim}
+            style={styles.codeInput}
+          />
+          <Pressable
+            style={[styles.chip, { backgroundColor: colors.green, paddingHorizontal: 18 }]}
+            onPress={() => sendCode(parseInt(code, 10))}
+          >
+            <Text style={[styles.chipText, { fontWeight: '800' }]}>Gửi</Text>
+          </Pressable>
+        </View>
+        {lastSent && <Text style={styles.dim}>{lastSent}</Text>}
+
         <Text style={[styles.section, { marginTop: 14 }]}>Nâng cao</Text>
         <Pressable style={styles.card} onPress={resetCert}>
           <Ionicons name="key-outline" size={22} color={colors.textDim} />
@@ -107,6 +158,19 @@ export function SettingsScreen({ currentId, isDemo, onClose, onManageDevices, on
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  chip: { backgroundColor: colors.key, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
+  chipText: { color: colors.text, fontSize: 13 },
+  codeInput: {
+    flex: 1,
+    minWidth: 160,
+    backgroundColor: colors.key,
+    color: colors.text,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+  },
   root: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingTop: 8 },
   h1: { color: colors.text, fontSize: 28, fontWeight: '800' },
